@@ -1,0 +1,31 @@
+# Building blocks
+# Render: d2 --layout elk --pad 20 building-blocks.d2 building-blocks.svg
+direction: down
+vars: { d2-config: { layout-engine: elk } }
+classes: {
+  box: { style: { fill: "#ffffff"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; border-radius: 0; font-size: 26 } }
+  person: { style: { fill: "#dcebff"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; border-radius: 0; font-size: 26 } }
+  db: { shape: cylinder; style: { fill: "#e3e9f4"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; font-size: 26 } }
+  group: { style: { fill: "#f4f6fa"; stroke: "#14284b"; border-radius: 0; font-size: 28; bold: true; font-color: "#14284b" } }
+  line: { style: { stroke: "#14284b"; border-radius: 0; font-size: 26; font-color: "#14284b" } }
+  dashed: { style: { stroke: "#14284b"; border-radius: 0; stroke-dash: 5; font-size: 26; font-color: "#14284b" } }
+}
+
+hostside: "Management host" { class: group; label.near: top-left }
+phoneside: "Termux on the phone" { class: group; label.near: top-left }
+hostside.pc: "scripts/prepare-cloud.py" { class: box }
+hostside.pk: "scripts/prepare-kernel.py" { class: box }
+hostside.bk: "scripts/build-kernel.sh" { class: box }
+hostside.ssh: "scripts/xa2-ssh,\nscripts/xa2-guest-ssh" { class: box }
+phoneside.inv: "termux-inventory.sh,\ntermux-access.sh" { class: box }
+phoneside.iq: "termux-install-qemu.sh" { class: box }
+phoneside.ks: "termux-kernel-start.sh" { class: box }
+sm: "manifests/smoke.yaml (not applied)" { class: box }
+hostside.bk -> hostside.pk: "reads kernel.config" { class: line }
+hostside.pc -> phoneside.ks: "base image, seed.iso" { class: line }
+hostside.pk -> phoneside.ks: "Image" { class: line }
+hostside.bk -> phoneside.ks: "Image, kernel.config,\nbuild-metadata.json" { class: line }
+phoneside.inv -> hostside.ssh: "SSH listener" { class: line }
+phoneside.iq -> phoneside.ks: "QEMU binaries" { class: line }
+phoneside.ks -> hostside.ssh: "guest SSH forward" { class: line }
+phoneside.ks -> sm: "NodePort 30080" { class: line }

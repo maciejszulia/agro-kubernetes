@@ -6,17 +6,9 @@ The first Xperia H3113 runs a usable Alpine guest under QEMU inside Termux. Andr
 and unrooted. Guest SSH and cgroup v2 work; K3s is blocked by three missing kernel features.
 The second Xperia has not been provisioned. Dashed connections represent planned components.
 
-```mermaid
-flowchart LR
-    host[T470p management host] -->|SSH over USB and ADB| phone1[Termux on Xperia 1]
-    phone1 --> qemu1[QEMU ARM64 system emulation]
-    qemu1 --> guest1[Alpine guest: SSH and cgroup v2 verified]
-    guest1 -. kernel blocker .-> server[K3s server: not running]
-    host -. setup pending .-> phone2[Termux on Xperia 2: planned]
-    phone2 -.-> guest2[Alpine guest 2: planned]
-    guest2 -.-> node2[K3s agent: planned]
-    server -. guest network unresolved .-> node2
-```
+<img src="diagrams/current-system-and-target-topology.svg" width="634" alt="Current system and target topology. T470p management host to Termux on Xperia 1: SSH over USB and ADB; Termux on Xperia 1 to QEMU ARM64 system emulation; QEMU ARM64 system emulation to Alpine guest: SSH and cgroup v2 verified; Alpine guest: SSH and cgroup v2 verified to K3s server: not running: kernel blocker; T470p management host to Termux on Xperia 2: planned: setup pending; Termux on Xperia 2: planned to Alpine guest 2: planned; Alpine guest 2: planned to K3s agent: planned; K3s server: not running to K3s agent: planned: guest network unresolved.">
+
+Diagram source: [current-system-and-target-topology.d2](diagrams/current-system-and-target-topology.d2).
 
 Both Kubernetes nodes must run on the Xperias. The T470p provides management and artifact
 preparation. The wider hardware inventory comprises the T470p, OnePlus CE3 Lite, two H3113 phones,

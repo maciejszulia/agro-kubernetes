@@ -1,0 +1,29 @@
+# Current system and target topology
+# Render: d2 --layout elk --pad 20 current-system-and-target-topology.d2 current-system-and-target-topology.svg
+direction: down
+vars: { d2-config: { layout-engine: elk } }
+classes: {
+  box: { style: { fill: "#ffffff"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; border-radius: 0; font-size: 18 } }
+  person: { style: { fill: "#dcebff"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; border-radius: 0; font-size: 18 } }
+  db: { shape: cylinder; style: { fill: "#e3e9f4"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; font-size: 18 } }
+  group: { style: { fill: "#f4f6fa"; stroke: "#14284b"; border-radius: 0; font-size: 20; bold: true; font-color: "#14284b" } }
+  line: { style: { stroke: "#14284b"; border-radius: 0; font-size: 18; font-color: "#14284b" } }
+  dashed: { style: { stroke: "#14284b"; border-radius: 0; stroke-dash: 5; font-size: 18; font-color: "#14284b" } }
+}
+
+host: "T470p management host" { class: box }
+phone1: "Termux on Xperia 1" { class: box }
+qemu1: "QEMU ARM64 system emulation" { class: box }
+guest1: "Alpine guest: SSH and cgroup v2\nverified" { class: box }
+server: "K3s server: not running" { class: box }
+phone2: "Termux on Xperia 2: planned" { class: box }
+guest2: "Alpine guest 2: planned" { class: box }
+node2: "K3s agent: planned" { class: box }
+host -> phone1: "SSH over USB and ADB" { class: line }
+phone1 -> qemu1: { class: line }
+qemu1 -> guest1: { class: line }
+guest1 -> server: "kernel blocker" { class: dashed }
+host -> phone2: "setup pending" { class: dashed }
+phone2 -> guest2: { class: dashed }
+guest2 -> node2: { class: dashed }
+server -> node2: "guest network unresolved" { class: dashed }

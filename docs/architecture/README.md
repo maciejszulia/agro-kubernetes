@@ -28,21 +28,9 @@ Stakeholders: the lab owner (operator of the management host and the phones).
 
 ## 3 Context and scope
 
-```mermaid
-%%{init: {"flowchart": {"curve": "stepAfter"}, "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif"}}}%%
-flowchart LR
-    OP["Lab operator"] -->|"runs scripts"| HOST["T470p management host"]
-    HOST -->|"ADB forwards over USB"| T1["Termux on Xperia 1"]
-    HOST -->|"SSH 18022, 18024"| T1
-    T1 -->|"runs"| Q1["QEMU 11.0.3 (aarch64, TCG)"]
-    Q1 -->|"boots"| G1["Alpine 3.24.1 guest"]
-    G1 -->|"blocked by kernel options"| K["K3s server (planned)"]
-    HOST -->|"setup pending"| T2["Termux on Xperia 2 (planned)"]
-    T2 -->|"planned"| A["K3s agent (planned)"]
-    K -->|"guest network unresolved"| A
-    HOST -->|"downloads pinned artifacts"| UP["Alpine CDN, Podroid release, kernel.org"]
-    HOST -->|"docker build, docker run"| D["Docker daemon (kernel builder)"]
-```
+<img src="../diagrams/context.svg" width="900" alt="System context. Lab operator to T470p management host: runs scripts; T470p management host to Termux on Xperia 1: ADB forwards over USB; T470p management host to Termux on Xperia 1: SSH 18022, 18024; Termux on Xperia 1 to QEMU 11.0.3 (aarch64, TCG): runs; QEMU 11.0.3 (aarch64, TCG) to Alpine 3.24.1 guest: boots; Alpine 3.24.1 guest to K3s server (planned): blocked by kernel options; T470p management host to Termux on Xperia 2 (planned): setup pending; Termux on Xperia 2 (planned) to K3s agent (planned): planned; K3s server (planned) to K3s agent (planned): guest network unresolved; T470p management host to Alpine CDN, Podroid release, kernel.org: downloads pinned artifacts; T470p management host to Docker daemon (kernel builder): docker build, docker run.">
+
+Diagram source: [context.d2](../diagrams/context.d2).
 
 | Neighbour | Interface |
 |---|---|
@@ -62,29 +50,9 @@ flowchart LR
 
 ## 5 Building block view
 
-```mermaid
-%%{init: {"flowchart": {"curve": "stepAfter"}, "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif"}}}%%
-flowchart TB
-    subgraph HOSTSIDE["Management host"]
-        PC["scripts/prepare-cloud.py"]
-        PK["scripts/prepare-kernel.py"]
-        BK["scripts/build-kernel.sh"]
-        SSH["scripts/xa2-ssh, scripts/xa2-guest-ssh"]
-    end
-    subgraph PHONESIDE["Termux on the phone"]
-        INV["termux-inventory.sh, termux-access.sh"]
-        IQ["termux-install-qemu.sh"]
-        KS["termux-kernel-start.sh"]
-    end
-    BK -->|"reads kernel.config"| PK
-    PC -->|"base image, seed.iso"| KS
-    PK -->|"Image"| KS
-    BK -->|"Image, kernel.config, build-metadata.json"| KS
-    INV -->|"SSH listener"| SSH
-    IQ -->|"QEMU binaries"| KS
-    KS -->|"guest SSH forward"| SSH
-    KS -->|"NodePort 30080"| SM["manifests/smoke.yaml (not applied)"]
-```
+<img src="../diagrams/building-blocks.svg" width="900" alt="Building blocks. scripts/build-kernel.sh to scripts/prepare-kernel.py: reads kernel.config; scripts/prepare-cloud.py to termux-kernel-start.sh: base image, seed.iso; scripts/prepare-kernel.py to termux-kernel-start.sh: Image; scripts/build-kernel.sh to termux-kernel-start.sh: Image, kernel.config, build-metadata.json; termux-inventory.sh, termux-access.sh to scripts/xa2-ssh, scripts/xa2-guest-ssh: SSH listener; termux-install-qemu.sh to termux-kernel-start.sh: QEMU binaries; termux-kernel-start.sh to scripts/xa2-ssh, scripts/xa2-guest-ssh: guest SSH forward; termux-kernel-start.sh to manifests/smoke.yaml (not applied): NodePort 30080; Management host contains scripts/prepare-cloud.py, scripts/prepare-kernel.py, scripts/build-kernel.sh, scripts/xa2-ssh, scripts/xa2-guest-ssh; Termux on the phone contains termux-inventory.sh, termux-access.sh, termux-install-qemu.sh, termux-kernel-start.sh.">
+
+Diagram source: [building-blocks.d2](../diagrams/building-blocks.d2).
 
 | Block | Responsibility |
 |---|---|
@@ -103,33 +71,9 @@ flowchart TB
 
 Main scenario: prepare artifacts and boot the guest on phone 1 (runbook, "Prepare the cloud image and kernel" and "Stage and boot the guest").
 
-```mermaid
-%%{init: {"sequence": {"rightAngles": true}, "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif"}}}%%
-sequenceDiagram
-    actor Op as Operator
-    participant Host as Management host
-    participant Up as Upstream downloads
-    participant Termux as Termux on phone 1
-    participant QEMU
-    participant Guest as Alpine guest
-    Op->>Host: prepare-cloud.py --public-key ... --output ... --name xa2-01
-    Host->>Up: download Alpine cloud image
-    Up-->>Host: qcow2 image
-    Host->>Host: check SHA-512, write seed.iso
-    Op->>Host: prepare-kernel.py --output ...
-    Host->>Up: download Podroid v1.2.9 APK
-    Up-->>Host: APK
-    Host->>Host: check SHA-256, extract Image and kernel.config
-    Op->>Termux: transfer base.qcow2, seed.iso, Image
-    Op->>Termux: bash termux-kernel-start.sh
-    Termux->>Termux: check hashes, refuse if QEMU PID is live
-    Termux->>Termux: create root.qcow2 overlay, resize to 4 GiB
-    Termux->>QEMU: start virt, GICv3, 2 vCPUs, 1024 MiB, -kernel Image
-    QEMU->>Guest: boot root=/dev/vda2
-    Op->>Host: xa2-guest-ssh id
-    Host->>Guest: SSH via ADB 18024 and QEMU 10022
-    Guest-->>Host: id of alpine user
-```
+<img src="../diagrams/runtime.svg" width="900" alt="Main scenario. Operator to Management host: prepare-cloud.py --public-key ... --output ... --name xa2-01; Management host to Upstream downloads: download Alpine cloud image; Upstream downloads to Management host: qcow2 image; Management host: check SHA-512, write seed.iso; Operator to Management host: prepare-kernel.py --output ...; Management host to Upstream downloads: download Podroid v1.2.9 APK; Upstream downloads to Management host: APK; Management host: check SHA-256, extract Image and kernel.config; Operator to Termux on phone 1: transfer base.qcow2, seed.iso, Image; Operator to Termux on phone 1: bash termux-kernel-start.sh; Termux on phone 1: check hashes, refuse if QEMU PID is live; Termux on phone 1: create root.qcow2 overlay, resize to 4 GiB; Termux on phone 1 to QEMU: start virt, GICv3, 2 vCPUs, 1024 MiB, -kernel Image; QEMU to Alpine guest: boot root=/dev/vda2; Operator to Management host: xa2-guest-ssh id; Management host to Alpine guest: SSH via ADB 18024 and QEMU 10022; Alpine guest to Management host: id of alpine user.">
+
+Diagram source: [runtime.d2](../diagrams/runtime.d2).
 
 ## 7 Deployment view
 

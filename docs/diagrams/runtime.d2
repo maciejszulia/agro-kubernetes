@@ -1,0 +1,33 @@
+# Main scenario
+# Render: d2 --layout elk --pad 20 runtime.d2 runtime.svg
+shape: sequence_diagram
+classes: {
+  actor: { style: { fill: "#ffffff"; stroke: "#14284b"; stroke-width: 2; font-color: "#14284b"; border-radius: 0; font-size: 30; bold: true } }
+  msg: { style: { stroke: "#14284b"; font-color: "#14284b"; font-size: 28 } }
+  reply: { style: { stroke: "#14284b"; stroke-dash: 5; font-color: "#14284b"; font-size: 28 } }
+  frame: { style: { fill: "#f4f6fa"; stroke: "#14284b"; font-color: "#14284b"; font-size: 28; border-radius: 0; bold: true; stroke-width: 1 } }
+}
+
+op: "Operator" { class: actor }
+host: "Management\nhost" { class: actor }
+up: "Upstream\ndownloads" { class: actor }
+termux: "Termux on\nphone 1" { class: actor }
+qemu: "QEMU" { class: actor }
+guest: "Alpine guest" { class: actor }
+op -> host: "prepare-cloud.py\n--public-key ...\n--output ... --name\nxa2-01" { class: msg }
+host -> up: "download Alpine cloud\nimage" { class: msg }
+up -> host: "qcow2 image" { class: reply }
+host -> host: "check SHA-512, write\nseed.iso" { class: msg }
+op -> host: "prepare-kernel.py\n--output ..." { class: msg }
+host -> up: "download Podroid\nv1.2.9 APK" { class: msg }
+up -> host: "APK" { class: reply }
+host -> host: "check SHA-256, extract\nImage and\nkernel.config" { class: msg }
+op -> termux: "transfer base.qcow2,\nseed.iso, Image" { class: msg }
+op -> termux: "bash\ntermux-kernel-start.sh" { class: msg }
+termux -> termux: "check hashes, refuse\nif QEMU PID is live" { class: msg }
+termux -> termux: "create root.qcow2\noverlay, resize to 4\nGiB" { class: msg }
+termux -> qemu: "start virt, GICv3, 2\nvCPUs, 1024 MiB,\n-kernel Image" { class: msg }
+qemu -> guest: "boot root=/dev/vda2" { class: msg }
+op -> host: "xa2-guest-ssh id" { class: msg }
+host -> guest: "SSH via ADB 18024 and\nQEMU 10022" { class: msg }
+guest -> host: "id of alpine user" { class: reply }
